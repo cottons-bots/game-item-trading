@@ -2,15 +2,15 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
-
-	"tradingBot/commands"
 	dm "tradingBot/datamanagement"
 
+	cmd "tradingBot/commands"
 	// Import DisGo packages
 	"github.com/disgoorg/disgo"
 	"github.com/disgoorg/disgo/bot"
@@ -18,11 +18,34 @@ import (
 	"github.com/disgoorg/disgo/gateway"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/disgoorg/snowflake/v2"
+	_ "github.com/glebarez/go-sqlite"
 	"github.com/joho/godotenv"
 )
 
+func checkDB(db *sql.DB) error {
+	exist := dm.CheckDBExist()
+	if exist == false {
+		err := dm.InitDB(db)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func main() {
-	dm.ParseIndexJson()
+	db, err := sql.Open("sqlite", "./data.db")
+	if err != nil {
+		fmt.Println(err)
+	}
+	defer db.Close()
+	err = checkDB(db)
+	if err != nil {
+		fmt.Println(err)
+		fmt.Println("There has been a problem with the database, fix it before using the bot, quitting")
+		os.Exit(1)
+	}
+
 	_ = godotenv.Load()
 	h := handler.New()
 
@@ -50,10 +73,10 @@ func main() {
 		panic(err)
 	}
 
-	h.SlashCommand("/ping", commands.PingCommandHandler)
-	h.SlashCommand("/collection", commands.CollectionCommandHandler)
-	h.SlashCommand("/syncjson", commands.SyncJSONCommandHandler)
-	if err := handler.SyncCommands(client, commands.Commands, []snowflake.ID{guildID}); err != nil {
+	h.SlashCommand("/ping", cmd.PingCommandHandler)
+	h.SlashCommand("/collection", cmd.CollectionCommandHandler)
+	h.SlashCommand("/syncjson", cmd.SyncJSONCommandHandler)
+	if err := handler.SyncCommands(client, cmd.Commands, []snowflake.ID{guildID}); err != nil {
 		panic(err)
 	}
 

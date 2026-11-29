@@ -33,8 +33,9 @@ go.work.sum
 .idea/
 # .vscode/
 
-# Bot config files that aren't examples
+# Config/database
 items.json
-# don't know which one to choose yet
+data.db
+# don't know which one to choose yet (if any)
 config.json
 config.toml
