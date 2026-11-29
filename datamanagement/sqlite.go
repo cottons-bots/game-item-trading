@@ -2,49 +2,42 @@ package datamanagement
 
 import (
 	"database/sql"
-	"errors"
-	"os"
-
-	_ "github.com/glebarez/go-sqlite"
+	"fmt"
 )
 
 func UseDB(db *sql.DB, a string, uid string) error {
-	// if a == "newUser" {
-	// 	err := newUser(uid)
-	// 	if err != nil {
-	// 		return err
-	// 	}
-	// }
-
+	err := ensureUser(db, uid)
+	if err != nil {
+		return err
+	}
+	if a == "sync" {
+		err = syncWithJSON(db)
+		if err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
-func CheckDBExist() bool {
-	if _, err := os.Stat("./data.db"); errors.Is(err, os.ErrNotExist) {
-		return false
-	}
-	return true
-}
-
 func InitDB(db *sql.DB) error {
-	execute1 := `CREATE TABLE items (
+	execute1 := `CREATE TABLE IF NOT EXISTS items (
     	item_id INTEGER NOT NULL PRIMARY KEY,
     	name TEXT NOT NULL,
     	emoji_id TEXT
 	);`
-	execute2 := `CREATE TABLE item_categories (
+	execute2 := `CREATE TABLE IF NOT EXISTS item_categories (
     	item_id INTEGER NOT NULL,
     	category TEXT,
     	PRIMARY KEY (item_id, category),
     	FOREIGN KEY (item_id) REFERENCES items(item_id) ON DELETE CASCADE
 	);`
-	execute3 := `CREATE TABLE users (
+	execute3 := `CREATE TABLE IF NOT EXISTS users (
     	user_id TEXT PRIMARY KEY,
-    	first_use_date TEXT NOT NULL DEFAULT 0 CHECK (first_use_date >= 0)
+    	first_use_date INTEGER NOT NULL DEFAULT (unixepoch())
 	);`
-	execute4 := `CREATE TABLE ownership (
+	execute4 := `CREATE TABLE IF NOT EXISTS ownership (
     	user_id TEXT NOT NULL,
-    	item_id TEXT NOT NULL,
+    	item_id INTEGER NOT NULL,
     	quantity INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0),
     	PRIMARY KEY (user_id, item_id),
     	FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
@@ -69,11 +62,36 @@ func InitDB(db *sql.DB) error {
 	if _, err := db.Exec(execute4); err != nil {
 		return err
 	}
+	fmt.Println("Database successfully initialized")
 	return nil
 }
 
-// func newUser(uid string) error {
-//
-//
-// 	return nil
-// }
+func ensureUser(db *sql.DB, uid string) error {
+	_, err := db.Exec("INSERT OR IGNORE INTO users(user_id) VALUES (?)", uid)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func syncWithJSON(db *sql.DB) error {
+	s := ParseIndexJson()
+
+	// this is so fucking confusing
+	for _, i := range s.Items {
+		// insert item data
+		_, err := db.Exec("INSERT OR IGNORE INTO items(item_id, name, emoji_id) VALUES (?, ?, ?)", i.ItemID, i.ItemName, i.BotEmojiID)
+		if err != nil {
+			return err
+		}
+		// and here range thru the category slice
+		for _, c := range i.ItemCategory {
+			_, err = db.Exec("INSERT OR IGNORE INTO item_categories (item_id, category) VALUES (?, ?)", i.ItemID, c)
+			if err != nil {
+				return err
+			}
+		}
+	}
+	fmt.Println("Successfully synced item index with the database")
+	return nil
+}

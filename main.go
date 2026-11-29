@@ -22,24 +22,18 @@ import (
 	"github.com/joho/godotenv"
 )
 
-func checkDB(db *sql.DB) error {
-	exist := dm.CheckDBExist()
-	if exist == false {
-		err := dm.InitDB(db)
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
+var db *sql.DB
 
 func main() {
-	db, err := sql.Open("sqlite", "./data.db")
+	var err error
+	db, err = sql.Open("sqlite", "./data.db")
 	if err != nil {
 		fmt.Println(err)
 	}
+	fmt.Println("Database connected")
 	defer db.Close()
-	err = checkDB(db)
+
+	err = dm.InitDB(db)
 	if err != nil {
 		fmt.Println(err)
 		fmt.Println("There has been a problem with the database, fix it before using the bot, quitting")
