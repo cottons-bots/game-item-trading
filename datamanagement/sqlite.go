@@ -5,17 +5,36 @@ import (
 	"fmt"
 )
 
-func UseDB(db *sql.DB, a string, uid string) error {
+func UseDB(db *sql.DB, f string, uid string, id int, q int) error {
 	err := ensureUser(db, uid)
 	if err != nil {
 		return err
 	}
-	if a == "sync" {
+	if f == "sync" {
 		err = syncWithJSON(db)
 		if err != nil {
 			return err
 		}
 	}
+	if f == "add" {
+		err = assignOwnership(db, uid, id, q)
+		if err != nil {
+			return err
+		}
+	}
+	if f == "update" {
+		err = updateOwnership(db, uid, id, q)
+		if err != nil {
+			return err
+		}
+	}
+	if f == "remove" {
+		err = removeOwnership(db, uid, id)
+		if err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 
@@ -93,5 +112,29 @@ func syncWithJSON(db *sql.DB) error {
 		}
 	}
 	fmt.Println("Successfully synced item index with the database")
+	return nil
+}
+
+func assignOwnership(db *sql.DB, uid string, id int, q int) error {
+	_, err := db.Exec("INSERT INTO ownership(user_id, item_id, quantity) VALUES (?, ?, ?)", uid, id, q)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func updateOwnership(db *sql.DB, uid string, id int, q int) error {
+	_, err := db.Exec("UPDATE ownership SET quantity = ? WHERE user_id = ? AND item_id = ?", q, uid, id)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func removeOwnership(db *sql.DB, uid string, id int) error {
+	_, err := db.Exec("DELETE FROM ownership WHERE user_id = ? AND item_id = ?", uid, id)
+	if err != nil {
+		return err
+	}
 	return nil
 }
