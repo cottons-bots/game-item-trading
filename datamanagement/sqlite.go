@@ -5,39 +5,6 @@ import (
 	"fmt"
 )
 
-func UseDB(db *sql.DB, f string, uid string, id int, q int) error {
-	err := ensureUser(db, uid)
-	if err != nil {
-		return err
-	}
-	if f == "sync" {
-		err = syncWithJSON(db)
-		if err != nil {
-			return err
-		}
-	}
-	if f == "add" {
-		err = assignOwnership(db, uid, id, q)
-		if err != nil {
-			return err
-		}
-	}
-	if f == "update" {
-		err = updateOwnership(db, uid, id, q)
-		if err != nil {
-			return err
-		}
-	}
-	if f == "remove" {
-		err = removeOwnership(db, uid, id)
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
 func InitDB(db *sql.DB) error {
 	execute1 := `CREATE TABLE IF NOT EXISTS items (
     	item_id INTEGER NOT NULL PRIMARY KEY,
@@ -85,7 +52,7 @@ func InitDB(db *sql.DB) error {
 	return nil
 }
 
-func ensureUser(db *sql.DB, uid string) error {
+func EnsureUser(db *sql.DB, uid string) error {
 	_, err := db.Exec("INSERT OR IGNORE INTO users(user_id) VALUES (?)", uid)
 	if err != nil {
 		return err
@@ -93,7 +60,15 @@ func ensureUser(db *sql.DB, uid string) error {
 	return nil
 }
 
-func syncWithJSON(db *sql.DB) error {
+func EraseUser(db *sql.DB, uid string) error {
+	_, err := db.Exec("DELETE FROM users WHERE user_id = ?", uid)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func SyncWithJSON(db *sql.DB) error {
 	s := ParseIndexJson()
 
 	// this is so fucking confusing
@@ -112,10 +87,11 @@ func syncWithJSON(db *sql.DB) error {
 		}
 	}
 	fmt.Println("Successfully synced item index with the database")
+	CreateMapFromStruct()
 	return nil
 }
 
-func assignOwnership(db *sql.DB, uid string, id int, q int) error {
+func AssignOwnership(db *sql.DB, uid string, id int, q int) error {
 	_, err := db.Exec("INSERT INTO ownership(user_id, item_id, quantity) VALUES (?, ?, ?)", uid, id, q)
 	if err != nil {
 		return err
@@ -123,7 +99,7 @@ func assignOwnership(db *sql.DB, uid string, id int, q int) error {
 	return nil
 }
 
-func updateOwnership(db *sql.DB, uid string, id int, q int) error {
+func UpdateOwnership(db *sql.DB, uid string, id int, q int) error {
 	_, err := db.Exec("UPDATE ownership SET quantity = ? WHERE user_id = ? AND item_id = ?", q, uid, id)
 	if err != nil {
 		return err
@@ -131,10 +107,14 @@ func updateOwnership(db *sql.DB, uid string, id int, q int) error {
 	return nil
 }
 
-func removeOwnership(db *sql.DB, uid string, id int) error {
+func RemoveOwnership(db *sql.DB, uid string, id int, q int) error {
 	_, err := db.Exec("DELETE FROM ownership WHERE user_id = ? AND item_id = ?", uid, id)
 	if err != nil {
 		return err
 	}
 	return nil
+}
+
+func CreateMapOfCategories() {
+	
 }

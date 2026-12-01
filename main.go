@@ -8,9 +8,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
-	dm "tradingBot/datamanagement"
-
 	cmd "tradingBot/commands"
+	dm "tradingBot/datamanagement"
 	// Import DisGo packages
 	"github.com/disgoorg/disgo"
 	"github.com/disgoorg/disgo/bot"
@@ -35,12 +34,14 @@ func main() {
 
 	err = dm.InitDB(db)
 	if err != nil {
-		fmt.Println(err)
 		fmt.Println("There has been a problem with the database, fix it before using the bot, quitting")
-		os.Exit(1)
+		panic(err)
 	}
 
-	_ = godotenv.Load()
+	err = godotenv.Load()
+	if err != nil {
+		fmt.Println(err)
+	}
 	h := handler.New()
 
 	token := os.Getenv("DISCORD_BOT_TOKEN")
@@ -67,10 +68,11 @@ func main() {
 		panic(err)
 	}
 
-	h.SlashCommand("/ping", cmd.PingCommandHandler)
-	h.SlashCommand("/collection", cmd.CollectionCommandHandler)
-	h.SlashCommand("/syncjson", cmd.SyncJSONCommandHandler)
-	if err := handler.SyncCommands(client, cmd.Commands, []snowflake.ID{guildID}); err != nil {
+	h.SlashCommand("/ping", cmd.OnPing)
+	h.SlashCommand("/collection", cmd.OnCollection)
+	h.SlashCommand("/syncjson", cmd.OnSyncJson)
+	h.SlashCommand("/eraseuser", cmd.OnEraseUser)
+	if err = handler.SyncCommands(client, cmd.Commands, []snowflake.ID{guildID}); err != nil {
 		panic(err)
 	}
 

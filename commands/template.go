@@ -5,7 +5,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 )
 
-func PlaceholderCommandHandler(data discord.SlashCommandInteractionData, e *handler.CommandEvent) error {
+func OnPlaceholder(data discord.SlashCommandInteractionData, e *handler.CommandEvent) error {
 	return e.CreateMessage(discord.MessageCreate{
 		Content: "Pong!",
 	})

@@ -5,7 +5,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 )
 
-func SyncJSONCommandHandler(data discord.SlashCommandInteractionData, e *handler.CommandEvent) error {
+func OnSyncJson(data discord.SlashCommandInteractionData, e *handler.CommandEvent) error {
 	return e.CreateMessage(discord.MessageCreate{
 		Content: "Pong!",
 	})
