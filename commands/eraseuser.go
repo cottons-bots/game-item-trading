@@ -26,7 +26,7 @@ func OnEraseUser(data discord.SlashCommandInteractionData, e *handler.CommandEve
 				).WithAccessory(discord.NewThumbnail(*user.Member.User.AvatarURL())),
 				discord.NewActionRow(
 					discord.NewDangerButton("Yes", "/erase/true"),
-					discord.NewSuccessButton("No", "/player/false"),
+					discord.NewSuccessButton("No", "/erase/false"),
 				),
 			).WithAccentColor(0xc43f3f),
 		},

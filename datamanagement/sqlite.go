@@ -5,6 +5,8 @@ import (
 	"fmt"
 )
 
+var catMap map[string][]int
+
 func InitDB(db *sql.DB) error {
 	execute1 := `CREATE TABLE IF NOT EXISTS items (
     	item_id INTEGER NOT NULL PRIMARY KEY,
@@ -107,7 +109,7 @@ func UpdateOwnership(db *sql.DB, uid string, id int, q int) error {
 	return nil
 }
 
-func RemoveOwnership(db *sql.DB, uid string, id int, q int) error {
+func RemoveOwnership(db *sql.DB, uid string, id int) error {
 	_, err := db.Exec("DELETE FROM ownership WHERE user_id = ? AND item_id = ?", uid, id)
 	if err != nil {
 		return err
@@ -115,6 +117,60 @@ func RemoveOwnership(db *sql.DB, uid string, id int, q int) error {
 	return nil
 }
 
-func CreateMapOfCategories() {
-	
+func CreateMapOfCategories(db *sql.DB) map[string][]int {
+	s := catsToSlice(db)
+	catMap = make(map[string][]int)
+
+	for _, c := range s {
+		var ids []int
+		rows, err := db.Query("SELECT item_id FROM item_categories WHERE category IS ? ORDER BY item_id ASC", c)
+		if err != nil {
+			fmt.Println(err)
+		}
+		defer rows.Close()
+
+
+		for rows.Next() {
+			var id int
+			if err = rows.Scan(&id); err != nil {
+				fmt.Println("Error scanning rows, aborting creating a map of categories:", err)
+				return nil
+			}
+			ids = append(ids, id)
+		}
+
+		catMap[c] = ids
+
+		if err = rows.Err(); err != nil {
+			fmt.Println(err)
+			return nil
+		}
+	}
+	fmt.Println("Successfully created a map of categories")
+	return catMap
+}
+
+func catsToSlice(db *sql.DB) []string {
+	rows, err := db.Query("SELECT DISTINCT category FROM item_categories ORDER BY category ASC")
+	if err != nil {
+		fmt.Println(err)
+	}
+	defer rows.Close()
+
+	var categories []string
+	for rows.Next() {
+		var category string
+		if err = rows.Scan(&category); err != nil {
+			fmt.Println("Error scanning rows, aborting creating a map of categories:", err)
+			return nil
+		}
+		categories = append(categories, category)
+	}
+
+	if err = rows.Err(); err != nil {
+		fmt.Println(err)
+		return nil
+	}
+
+	return categories
 }

@@ -37,6 +37,7 @@ func main() {
 		fmt.Println("There has been a problem with the database, fix it before using the bot, quitting")
 		panic(err)
 	}
+	dm.CreateMapOfCategories(db)
 
 	err = godotenv.Load()
 	if err != nil {
